@@ -33,7 +33,7 @@
                 "micro-gateway": "resource/config.php"
             },
             "copy": {
-                "/microGateway.json": "/resource/microGateway.json"
+                "/microApp/apps.json": "/resource/apps.json"
             }
         }
     }

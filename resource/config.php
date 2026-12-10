@@ -7,8 +7,8 @@ return [
         // 网关转发整体超时秒数，0 为永不超时。
         'timeout' => 300,
     ],
-    // 微服务登记文件，相对宿主根目录。
-    'registry' => 'microGateway.json',
+    // 微服务登记文件，相对宿主根目录，保存地址、接入 Key 与宿主设置。
+    'registry' => 'microApp/apps.json',
     // 网关鉴权中间件，按顺序执行，实现 pms\contract\MicroAppMiddlewareInterface。
     'middleware' => [],
     // 转发时剔除的请求头，宿主在此登记登录凭据请求头。
@@ -17,8 +17,8 @@ return [
     'public_pass_headers' => [],
     // 微服务回调宿主的内部接口：路径 => 实现 pms\contract\MicroAppServerApiInterface 的类。
     'server_api' => [],
-    // 微服务声明本地同步目录，相对宿主根目录。
-    'local_dir' => 'microApp',
+    // 微服务声明同步副本目录，相对宿主根目录，内容由 micro-app:sync 生成。
+    'local_dir' => 'microApp/synced',
     // 服务声明 provides、broadcasts 可引用的宿主钩子：标识 => AdapterApp 或 LifecycleHookApp 子类。
     'hooks' => [],
     // 连接器、广播调用失败带 error 机器标识时的宿主异常转换类，实现 pms\contract\MicroAppErrorTranslatorInterface。

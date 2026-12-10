@@ -3,6 +3,7 @@
 namespace pms\extend\microGateway\source;
 
 use pms\extend\microGateway\MicroApp;
+use pms\extend\microGateway\MicroAppRegistry;
 use pms\extend\microGateway\MicroAppSources;
 use pms\helper\microApp\MicroAppProtocol;
 
@@ -129,20 +130,14 @@ class MicroAppSource extends MicroAppFile
 
 
     /**
-     * @var MicroAppFile|null 宿主保存的微服务附加状态
+     * @var MicroAppFile|null 登记文件中宿主为该微服务保存的设置
      */
     protected MicroAppFile|null $extra = null;
 
     protected function mountExtra(): static
     {
         if ($this->extra === null) {
-            $data = [];
-            $path = $this->name !== null ? MicroAppSources::path($this->name, MicroAppSources::EXTRA_FILE) : null;
-            if (is_string($path) && is_file($path)) {
-                $data = load_json_config($path);
-            }
-            $p = new MicroAppFile();
-            $this->extra = $p->restore($data);
+            $this->extra = (new MicroAppFile())->restore(MicroAppRegistry::extra($this->name));
         }
         return $this;
     }
@@ -163,19 +158,16 @@ class MicroAppSource extends MicroAppFile
         return $this;
     }
 
-    public function save(): bool|int
+    public function save(): void
     {
-        $status = [];
-        if ($this->extra !== null && $this->name !== null) {
-            $path = MicroAppSources::path($this->name, MicroAppSources::EXTRA_FILE);
-            $status[] = save_json_config($path, $this->extra);
+        if ($this->extra !== null) {
+            MicroAppRegistry::saveExtra($this->name, $this->extra->toArray());
         }
 
         if ($this->manage_cfg_file_changed) {
             MicroApp::call($this->name, 'POST', MicroAppProtocol::PATH_CONFIG_FILE, $this->manage_cfg_file);
             $this->manage_cfg_file_changed = false;
         }
-        return !in_array(false, $status);
     }
 
 

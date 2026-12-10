@@ -6,7 +6,8 @@ use pms\facade\Path;
 use pms\helper\microApp\MicroAppException;
 
 /**
- * 宿主微服务登记：读取宿主根目录登记文件中的名称、地址与接入 Key。
+ * 宿主微服务登记文件：每个微服务的地址、接入 Key 与宿主设置 extra。
+ * 地址与接入 Key 由人工维护，启动后缓存；extra 由管理端保存，每次从文件读取。
  */
 final class MicroAppRegistry
 {
@@ -23,18 +24,8 @@ final class MicroAppRegistry
         if (self::$nodes !== null) {
             return self::$nodes;
         }
-        $path = Path::getRoot(config('micro-gateway.registry', 'microGateway.json'));
-        $content = is_file($path) ? file_get_contents($path) : false;
-        if ($content === false) {
-            throw new MicroAppException('微服务登记文件不存在：' . $path);
-        }
-        $registry = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
-        $apps = $registry['apps'] ?? null;
-        if (!is_array($apps)) {
-            throw new MicroAppException('微服务登记文件须包含 apps 对象');
-        }
         $nodes = [];
-        foreach ($apps as $name => $app) {
+        foreach (self::read() as $name => $app) {
             $nodes[$name] = MicroAppNode::fromRegistry($name, $app);
         }
         return self::$nodes = $nodes;
@@ -61,5 +52,65 @@ final class MicroAppRegistry
             }
         }
         return null;
+    }
+
+    /** 读取宿主为指定微服务保存的设置。 */
+    public static function extra(string $name): array
+    {
+        return self::read()[$name]['extra'] ?? [];
+    }
+
+    /** 保存宿主为指定微服务设置的 extra，其余登记内容保持原样。 */
+    public static function saveExtra(string $name, array $extra): void
+    {
+        $file = self::open('r+', LOCK_EX);
+        try {
+            $registry = json_decode(stream_get_contents($file), false, 512, JSON_THROW_ON_ERROR);
+            if (!isset($registry->apps->{$name})) {
+                throw new MicroAppException('微服务未登记：' . $name);
+            }
+            $registry->apps->{$name}->extra = (object)$extra;
+            $content = json_encode($registry, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . "\n";
+            rewind($file);
+            if (fwrite($file, $content) !== strlen($content) || !ftruncate($file, strlen($content))) {
+                throw new MicroAppException('微服务登记文件写入失败');
+            }
+        } finally {
+            fclose($file);
+        }
+    }
+
+    /** 读取登记文件的 apps。 */
+    private static function read(): array
+    {
+        $file = self::open('r', LOCK_SH);
+        try {
+            $registry = json_decode(stream_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+        } finally {
+            fclose($file);
+        }
+        $apps = $registry['apps'] ?? null;
+        if (!is_array($apps)) {
+            throw new MicroAppException('微服务登记文件须包含 apps 对象');
+        }
+        return $apps;
+    }
+
+    /**
+     * 打开登记文件并加锁，关闭时释放。
+     * @return resource
+     */
+    private static function open(string $mode, int $lock): mixed
+    {
+        $path = Path::getRoot(config('micro-gateway.registry', 'microApp/apps.json'));
+        $file = is_file($path) ? fopen($path, $mode) : false;
+        if ($file === false) {
+            throw new MicroAppException('微服务登记文件无法打开：' . $path);
+        }
+        if (!flock($file, $lock)) {
+            fclose($file);
+            throw new MicroAppException('微服务登记文件加锁失败：' . $path);
+        }
+        return $file;
     }
 }

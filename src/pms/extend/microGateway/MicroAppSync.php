@@ -31,7 +31,7 @@ final class MicroAppSync
     }
 
     /**
-     * 同步单个微服务：清除旧的声明文件，保留宿主附加状态。
+     * 同步单个微服务：清除旧副本后重新下载。
      * @return list<string> 已同步文件
      */
     public static function one(MicroAppNode $app): array
@@ -64,7 +64,7 @@ final class MicroAppSync
         return $files;
     }
 
-    /** 清除同步目录中除附加状态外的文件。 */
+    /** 清空单个微服务的同步目录。 */
     private static function clear(string $root): void
     {
         if (!is_dir($root)) {
@@ -75,7 +75,7 @@ final class MicroAppSync
         foreach ($items as $item) {
             if ($item->isDir()) {
                 rmdir($item->getPathname());
-            } elseif ($item->getPathname() !== $root . '/' . MicroAppSources::EXTRA_FILE) {
+            } else {
                 unlink($item->getPathname());
             }
         }
