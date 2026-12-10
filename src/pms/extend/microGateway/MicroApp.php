@@ -34,10 +34,11 @@ final class MicroApp
         if (!$request instanceof HttpRequestInject || $request->host() === '') {
             return $envelope;
         }
-        $data = $envelope->toArray();
-        $data['headers'][MicroAppProtocol::HEADER_FORWARDED_PROTO] = [$request->scheme()];
-        $data['headers'][MicroAppProtocol::HEADER_FORWARDED_HOST] = [$request->host()];
-        return Envelope::fromArray($data);
+        return $envelope->with(['headers' => [
+            ...$envelope->headers,
+            MicroAppProtocol::HEADER_FORWARDED_PROTO => [$request->scheme()],
+            MicroAppProtocol::HEADER_FORWARDED_HOST => [$request->host()],
+        ]]);
     }
 
     /**
