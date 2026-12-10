@@ -76,6 +76,16 @@ final class MicroApp
         return self::call($name, 'GET', MicroAppProtocol::PATH_HEALTH, timeout: 5);
     }
 
+    /**
+     * 按接收回执中的任务号查询后台任务。
+     *
+     * @return array{delivery_id: string, status: string, result?: mixed, error?: string} status 为 queued、running、succeeded、failed
+     */
+    public static function job(string $name, string $deliveryId): array
+    {
+        return self::call($name, 'POST', MicroAppProtocol::PATH_JOB, ['delivery_id' => $deliveryId]);
+    }
+
     /** 读取微服务声明文件原始响应。 */
     public static function asset(string $name, string $file): Response
     {
