@@ -9,6 +9,7 @@ use pms\helper\microApp\MicroAppProtocol;
 
 /**
  * @property string|null                   $name                                                         包名
+ * @property string|null                   $title                                                        套件显示标题
  * @property string                        $icon                                                         包图标地址
  * @property string|null                   $description                                                  包描述
  * @property string|null                   $remarks                                                      包备注
@@ -32,6 +33,7 @@ class MicroAppSource extends MicroAppFile
         parent::__construct(false);
 
         $this->name = static::stringOrNull($info['name'] ?? null);
+        $this->title = static::stringOrNull($info['title'] ?? null);
         $this->icon = static::stringOrNull($info['icon'] ?? null);
         $this->description = static::stringOrNull($info['description'] ?? null);
         $this->remarks = static::stringOrNull($info['remarks'] ?? null);
