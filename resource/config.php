@@ -1,6 +1,10 @@
 <?php
 
 return [
+    // 出站请求的调用方身份，由安装项目填写。
+    'caller' => null,
+    // 仅提供出站调用，不挂载 HTTP 网关、连接器和广播。
+    'client_only' => false,
     'http' => [
         // 微服务网关挂载前缀，入口为 /{prefix}/{vendor-package}/{path}。
         'prefix' => 'microApp',

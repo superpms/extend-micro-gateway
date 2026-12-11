@@ -26,10 +26,16 @@ final class MicroApp
      * @param MicroAppIdentity|null $identity 转交的用户身份
      * @param int $timeout 整体超时秒数，0 为永不超时
      */
-    public static function envelope(string $name, string $method, string $path, ?array $input = null, ?MicroAppIdentity $identity = null, int $timeout = 30): Envelope
-    {
+    public static function envelope(
+        string $name,
+        string $method,
+        string $path,
+        ?array $input = null,
+        ?MicroAppIdentity $identity = null,
+        int $timeout = 30,
+    ): Envelope {
         $app = MicroAppRegistry::get($name);
-        $envelope = MicroAppProtocol::envelope($app->url, $app->apiKey, MicroAppProtocol::CALLER_SERVER, $method, $path, $input, $identity, $timeout);
+        $envelope = MicroAppProtocol::envelope($app->url, $app->apiKey, self::caller(), $method, $path, $input, $identity, $timeout);
         $request = Ctx::get(HttpRequestInject::class);
         if (!$request instanceof HttpRequestInject || $request->host() === '') {
             return $envelope;
@@ -52,8 +58,14 @@ final class MicroApp
      * @param int $timeout 整体超时秒数，0 为永不超时
      * @return mixed
      */
-    public static function call(string $name, string $method, string $path, ?array $input = null, ?MicroAppIdentity $identity = null, int $timeout = 30): mixed
-    {
+    public static function call(
+        string $name,
+        string $method,
+        string $path,
+        ?array $input = null,
+        ?MicroAppIdentity $identity = null,
+        int $timeout = 30,
+    ): mixed {
         return MicroAppProtocol::send(self::envelope($name, $method, $path, $input, $identity, $timeout), $name);
     }
 
@@ -61,13 +73,23 @@ final class MicroApp
     public static function fetchManifest(MicroAppNode $app): array
     {
         $data = MicroAppProtocol::send(
-            MicroAppProtocol::envelope($app->url, $app->apiKey, MicroAppProtocol::CALLER_SERVER, 'GET', MicroAppProtocol::PATH_MANIFEST),
+            MicroAppProtocol::envelope($app->url, $app->apiKey, self::caller(), 'GET', MicroAppProtocol::PATH_MANIFEST),
             $app->name,
         );
         if (!is_array($data) || ($data['name'] ?? null) !== $app->name) {
             throw new MicroAppException('微服务 ' . $app->name . ' 的声明名称与登记不一致');
         }
         return $data;
+    }
+
+    /** 读取安装项目为出站请求声明的调用方身份。 */
+    private static function caller(): string
+    {
+        $caller = config('micro-gateway.caller');
+        if (!is_string($caller) || !preg_match('~\A(?:server|[A-Za-z][A-Za-z0-9_]*/[A-Za-z][A-Za-z0-9_]*)\z~', $caller)) {
+            throw new MicroAppException('micro-gateway.caller 须配置为 server 或微服务名称 vendor/package');
+        }
+        return $caller;
     }
 
     /** 读取微服务健康状态。 */

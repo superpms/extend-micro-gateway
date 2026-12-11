@@ -12,6 +12,9 @@ class Setup implements LifecycleInterface
 {
     public static function entry(string $rootPath): void
     {
+        if (config('micro-gateway.client_only', false)) {
+            return;
+        }
         if (class_exists(HttpEntrypointHook::class)) {
             HttpEntrypointHook::mount(MicroAppHttpEntrypoint::class);
         }
