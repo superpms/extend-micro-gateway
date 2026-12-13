@@ -15,7 +15,7 @@ use pms\inject\HttpResponseInject;
 use Throwable;
 
 /**
- * 微服务网关入口：/{prefix}/{vendor-package}/{path} 经声明式中间件鉴权后整体转发微服务。
+ * 微服务网关入口：/{prefix}/[manage|customer/]{vendor-package}/{path} 经声明式中间件鉴权后整体转发微服务。
  */
 final class MicroAppHttpEntrypoint implements HttpEntrypointInterface
 {
@@ -46,37 +46,53 @@ final class MicroAppHttpEntrypoint implements HttpEntrypointInterface
         }
         $relative = HttpEntrypointHook::relativePath($request->pathinfo(), self::prefixes()[0]) ?? '/';
         try {
-            if (preg_match('#^/([A-Za-z][A-Za-z0-9_]*-[A-Za-z][A-Za-z0-9_]*)(/[^\0]*)?$#D', $relative, $parts) !== 1) {
-                self::fail($response, 404, '微服务不存在');
-                return;
-            }
-            $app = MicroAppRegistry::findByNode($parts[1]);
-            $path = ($parts[2] ?? '') === '' ? '/' : $parts[2];
-            if ($app === null || str_starts_with($path, '/.micro-app')) {
-                self::fail($response, 404, '微服务不存在');
-                return;
-            }
-            $gateway = new MicroAppGatewayRequest($app, $path, $request);
-            if (!MicroAppManifest::of($app)->isPublic($path)) {
-                foreach (config('micro-gateway.middleware', []) as $middleware) {
-                    $instance = new $middleware();
-                    if (!$instance instanceof MicroAppMiddlewareInterface) {
-                        throw new MicroAppException('微服务网关中间件须实现 MicroAppMiddlewareInterface：' . $middleware);
-                    }
-                    $instance->handle($gateway);
+            $gateway = self::resolve($relative, $request);
+            foreach (config('micro-gateway.middleware', []) as $middleware) {
+                $instance = new $middleware();
+                if (!$instance instanceof MicroAppMiddlewareInterface) {
+                    throw new MicroAppException('微服务网关中间件须实现 MicroAppMiddlewareInterface：' . $middleware);
                 }
-                if ($gateway->identity() === null) {
-                    self::fail($response, 200, '未登录', 401);
-                    return;
-                }
+                $instance->handle($gateway);
+            }
+            if (!$gateway->isPublic && $gateway->identity() === null) {
+                self::fail($response, 200, '未登录', 401);
+                return;
             }
             self::forward($gateway, $response);
         } catch (MicroAppException $e) {
-            self::fail($response, 200, $e->getMessage(), $e->getCode() ?: 500, $e->error);
+            self::fail($response, $e->getCode() === 404 ? 404 : 200, $e->getMessage(), $e->getCode() ?: 500, $e->error);
         } catch (Throwable $e) {
             error_log('微服务网关异常：' . $e::class . ' ' . $e->getMessage() . ' ' . $e->getFile() . ':' . $e->getLine());
             self::fail($response, 200, $e->getMessage(), $e->getCode() ?: 500);
         }
+    }
+
+    /** 先核对路由和同步声明。面板归属、内部接口都不能通过更换前缀改变。 */
+    public static function resolve(string $relative, HttpRequestInject $request): MicroAppGatewayRequest
+    {
+        if (!preg_match('#^/(?:(manage|customer)/)?([A-Za-z][A-Za-z0-9_]*-[A-Za-z][A-Za-z0-9_]*)(/[^\\x00]*)?$#D', $relative, $parts)) {
+            throw new MicroAppException('微服务不存在', 404);
+        }
+        $panel = $parts[1] === '' ? null : $parts[1];
+        $app = MicroAppRegistry::findByNode($parts[2]);
+        $path = $parts[3] ?? '/';
+        if ($app === null || str_starts_with($path, '/.micro-app')
+            || !preg_match('#^/(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*[A-Za-z0-9_][A-Za-z0-9_.-]*/?$#D', $path)) {
+            throw new MicroAppException('微服务接口不存在', 404);
+        }
+        $manifest = MicroAppManifest::of($app);
+        $public = $manifest->isPublic($path);
+        $interface = MicroAppStdio::resolveHttp($app->name, $request->method(), $path);
+        if ($interface === null) {
+            // 公开静态文件前缀不对应 PHP 接口类。
+            if ($panel !== null || !$manifest->isPublicResource($path) || !in_array($request->method(), ['GET', 'HEAD'], true)) {
+                throw new MicroAppException('微服务接口不存在', 404);
+            }
+        } elseif (($interface['internal'] ?? true) || !array_key_exists('panel', $interface)
+            || $interface['panel'] !== $panel || ($panel !== null && $public)) {
+            throw new MicroAppException('微服务接口不存在', 404);
+        }
+        return new MicroAppGatewayRequest($app, $path, $request, $panel, $interface, $public);
     }
 
     /** 以原方法、query、请求头、请求体转发并流式回传状态、响应头与响应体。 */
@@ -85,7 +101,7 @@ final class MicroAppHttpEntrypoint implements HttpEntrypointInterface
         $request = $gateway->request;
         $query = (string)$request->server('query_string', '');
         $strip = array_map('strtolower', config('micro-gateway.strip_headers', []));
-        if (MicroAppManifest::of($gateway->app)->isPublic($gateway->path)) {
+        if ($gateway->isPublic) {
             $strip = array_diff($strip, array_map('strtolower', config('micro-gateway.public_pass_headers', [])));
         }
         $headers = [];
@@ -103,6 +119,9 @@ final class MicroAppHttpEntrypoint implements HttpEntrypointInterface
         $headers[MicroAppProtocol::HEADER_FORWARDED_HOST] = [$request->host()];
         $headers[MicroAppProtocol::HEADER_FORWARDED_PREFIX] = [self::prefixes()[0] . '/' . $gateway->app->node];
         $headers[MicroAppProtocol::HEADER_FORWARDED_FOR] = [$request->ip()];
+        if ($gateway->panel !== null) {
+            $headers['X-Micro-App-Panel'] = [$gateway->panel];
+        }
         if ($gateway->identity() !== null) {
             $headers[MicroAppProtocol::HEADER_IDENTITY] = [$gateway->identity()->encode()];
         }

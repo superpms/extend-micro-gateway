@@ -38,8 +38,8 @@ abstract class MicroAppStdio
         return MicroApp::invoke(static::SERVICE, $interface, $input);
     }
 
-    /** 支持方法名和唯一的路径，多 HTTP 方法的路径必须使用具体方法名。 */
-    final public static function resolve(string $service, string $name): array
+    /** 读取同步后的接口表，内部调用与网关使用同一份声明。 */
+    private static function interfaces(string $service): array
     {
         $path = MicroAppSdk::directory($service) . '/' . MicroAppSdk::FILE;
         if (!is_file($path)) {
@@ -49,7 +49,24 @@ abstract class MicroAppStdio
         if (($data['service'] ?? null) !== $service || ($data['format_version'] ?? null) !== 1) {
             throw new MicroAppException($service . ' 本地接口描述不匹配');
         }
-        $interfaces = $data['interfaces'];
+        return $data['interfaces'];
+    }
+
+    /** 外部 HTTP 请求只按方法和完整路径匹配，不能用 SDK 方法别名。 */
+    final public static function resolveHttp(string $service, string $method, string $path): ?array
+    {
+        foreach (self::interfaces($service) as $item) {
+            if ($item['method'] === $method && $item['path'] === $path) {
+                return $item;
+            }
+        }
+        return null;
+    }
+
+    /** 支持方法名和唯一的路径，多 HTTP 方法的路径必须使用具体方法名。 */
+    final public static function resolve(string $service, string $name): array
+    {
+        $interfaces = self::interfaces($service);
         if (isset($interfaces[$name])) {
             return $interfaces[$name];
         }

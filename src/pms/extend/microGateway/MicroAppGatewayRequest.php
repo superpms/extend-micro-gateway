@@ -16,6 +16,9 @@ final class MicroAppGatewayRequest
         public readonly MicroAppNode $app,
         public readonly string $path,
         public readonly HttpRequestInject $request,
+        public readonly ?string $panel,
+        public readonly ?array $interface,
+        public readonly bool $isPublic,
     ) {
     }
 

@@ -26,8 +26,14 @@ final class MicroAppManifest
     /** 路径是否在免登录白名单：精确路径，以 /* 结尾的按前缀匹配。 */
     public function isPublic(string $path): bool
     {
+        return in_array($path, $this->data['public'] ?? [], true) || $this->isPublicResource($path);
+    }
+
+    /** 显式声明的公开资源目录。 */
+    public function isPublicResource(string $path): bool
+    {
         foreach ($this->data['public'] ?? [] as $rule) {
-            if ($rule === $path || (str_ends_with($rule, '/*') && str_starts_with($path, substr($rule, 0, -1)))) {
+            if (str_ends_with($rule, '/*') && str_starts_with($path, substr($rule, 0, -1))) {
                 return true;
             }
         }
