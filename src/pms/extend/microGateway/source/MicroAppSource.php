@@ -167,7 +167,7 @@ class MicroAppSource extends MicroAppFile
         }
 
         if ($this->manage_cfg_file_changed) {
-            MicroApp::call($this->name, 'POST', MicroAppProtocol::PATH_CONFIG_FILE, $this->manage_cfg_file);
+            MicroApp::request($this->name, 'POST', MicroAppProtocol::PATH_CONFIG_FILE, $this->manage_cfg_file);
             $this->manage_cfg_file_changed = false;
         }
     }
@@ -379,7 +379,7 @@ class MicroAppSource extends MicroAppFile
         if ($this->manage_cfg_file === null) {
             $this->manage_cfg_file = $this->getManageCfgFilePath() === null
                 ? []
-                : MicroApp::call($this->name, 'GET', MicroAppProtocol::PATH_CONFIG_FILE);
+                : MicroApp::request($this->name, 'GET', MicroAppProtocol::PATH_CONFIG_FILE);
         }
         return $this->manage_cfg_file;
     }

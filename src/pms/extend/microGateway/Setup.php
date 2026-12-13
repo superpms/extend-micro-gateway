@@ -6,7 +6,7 @@ use pms\contract\LifecycleInterface;
 use pms\hook\HttpEntrypointHook;
 
 /**
- * 启动时挂载微服务网关入口、宿主网关路由，并按本地声明挂载连接器与广播。
+ * 启动时挂载微服务网关入口、宿主网关路由。
  */
 class Setup implements LifecycleInterface
 {
@@ -19,6 +19,5 @@ class Setup implements LifecycleInterface
             HttpEntrypointHook::mount(MicroAppHttpEntrypoint::class);
             HttpEntrypointHook::mount(MicroAppServerRoute::class);
         }
-        MicroAppHooks::mount();
     }
 }

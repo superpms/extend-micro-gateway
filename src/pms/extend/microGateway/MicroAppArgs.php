@@ -10,7 +10,7 @@ use pms\helper\microApp\MicroAppException;
 use UnitEnum;
 
 /**
- * 宿主连接器、广播参数转为可 JSON 传输的值：结构体取 toArray()、jsonSerialize()，枚举取值，其他对象取公开属性；闭包、生成器不可传输。
+ * 宿主调用、广播参数转为可 JSON 传输的值：结构体取 toArray()、jsonSerialize()，枚举取值，其他对象取公开属性；闭包、生成器不可传输。
  */
 final class MicroAppArgs
 {
@@ -21,6 +21,9 @@ final class MicroAppArgs
         }
         if (is_array($value)) {
             return array_map([self::class, 'encode'], $value);
+        }
+        if ($value instanceof \stdClass) {
+            return (object)self::encode(get_object_vars($value));
         }
         if ($value instanceof BackedEnum) {
             return $value->value;

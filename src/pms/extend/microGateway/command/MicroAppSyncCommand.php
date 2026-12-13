@@ -7,11 +7,11 @@ use pms\app\TerminalCommandApp;
 use pms\extend\microGateway\MicroAppSync;
 use pms\inject\TerminalOutputInject;
 
-/** 同步全部登记微服务的声明与声明文件到宿主本地目录。 */
+/** 同步全部登记微服务的声明、资源文件并生成调用接口。 */
 class MicroAppSyncCommand extends TerminalCommandApp
 {
     protected string $name = 'micro-app:sync';
-    protected string $description = '同步微服务声明';
+    protected string $description = '同步微服务声明和调用接口';
     protected array $validate = [];
 
     #[Inject(TerminalOutputInject::class)]
@@ -20,7 +20,7 @@ class MicroAppSyncCommand extends TerminalCommandApp
     public function entry(): void
     {
         foreach (MicroAppSync::all() as $name => $files) {
-            $this->output->writeLn($name . ' 已同步 ' . count($files) . ' 个声明文件');
+            $this->output->writeLn($name . ' 已同步 ' . count($files) . ' 个文件');
         }
     }
 }

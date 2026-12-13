@@ -47,6 +47,49 @@ final class MicroApp
         ]]);
     }
 
+    /** 按服务名和接口名称、唯一路径调用，HTTP 方法由同步描述决定。 */
+    public static function call(
+        string $name,
+        string $path,
+        ?array $input = null,
+        ?MicroAppIdentity $identity = null,
+        int $timeout = 30,
+    ): mixed {
+        return self::invoke($name, MicroAppStdio::resolve($name, $path), $input, $identity, $timeout);
+    }
+
+    /** @internal 执行已经解析的接口，后台接口原样返回接收回执。 */
+    public static function invoke(
+        string $name,
+        array $interface,
+        ?array $input,
+        ?MicroAppIdentity $identity = null,
+        int $timeout = 30,
+    ): mixed {
+        try {
+            return self::request($name, $interface['method'], $interface['path'], MicroAppArgs::encode($input), $identity, $timeout);
+        } catch (MicroAppException $e) {
+            $translator = config('micro-gateway.error_translator');
+            if ($e->error !== null && is_string($translator)) {
+                throw $translator::translate($e);
+            }
+            throw $e;
+        }
+    }
+
+    /** 同步时直接访问标准信息端点，无需预先存在调用表。 */
+    public static function describe(MicroAppNode $app): array
+    {
+        $data = MicroAppProtocol::send(
+            MicroAppProtocol::envelope($app->url, $app->apiKey, self::caller(), 'GET', MicroAppProtocol::PATH_DESCRIBE),
+            $app->name,
+        );
+        if (!is_array($data)) {
+            throw new MicroAppException($app->name . ' 的接口描述无效');
+        }
+        return $data;
+    }
+
     /**
      * 调用微服务并返回统一响应的 data。
      *
@@ -58,7 +101,7 @@ final class MicroApp
      * @param int $timeout 整体超时秒数，0 为永不超时
      * @return mixed
      */
-    public static function call(
+    public static function request(
         string $name,
         string $method,
         string $path,
@@ -95,7 +138,7 @@ final class MicroApp
     /** 读取微服务健康状态。 */
     public static function health(string $name): mixed
     {
-        return self::call($name, 'GET', MicroAppProtocol::PATH_HEALTH, timeout: 5);
+        return self::request($name, 'GET', MicroAppProtocol::PATH_HEALTH, timeout: 5);
     }
 
     /**
@@ -105,7 +148,7 @@ final class MicroApp
      */
     public static function job(string $name, string $deliveryId): array
     {
-        return self::call($name, 'POST', MicroAppProtocol::PATH_JOB, ['delivery_id' => $deliveryId]);
+        return self::request($name, 'POST', MicroAppProtocol::PATH_JOB, ['delivery_id' => $deliveryId]);
     }
 
     /** 读取微服务声明文件原始响应。 */
@@ -114,27 +157,23 @@ final class MicroApp
         return Client::fromEnvelope(self::envelope($name, 'GET', MicroAppProtocol::PATH_ASSET, ['file' => $file]))->execute();
     }
 
-    /**
-     * 向声明订阅该宿主广播的全部微服务同步投递，事件名为 {hook}:{lifecycle}。
-     *
-     * @param string $hook 宿主广播标识，见 micro-gateway.hooks
-     * @param string $lifecycle 生命周期常量名
-     * @param array $args 广播参数，按位置
-     * @return array<string, mixed> 微服务名称 => 处理结果
-     */
-    public static function broadcast(string $hook, string $lifecycle, array $args): array
+    /** 只投递给已同步的订阅者。各服务持久化后返回回执，不等待后台业务结果。 */
+    public static function broadcaster(string $event, array $input): array
     {
-        $results = [];
+        $receipts = [];
         foreach (MicroAppRegistry::all() as $app) {
-            foreach (MicroAppManifest::of($app)->broadcasts() as $item) {
-                if ($item['hook'] === $hook && $item['lifecycle'] === $lifecycle) {
-                    $results[$app->name] = self::call($app->name, 'POST', MicroAppProtocol::PATH_BROADCAST, [
-                        'event' => $hook . ':' . $lifecycle,
-                        'args' => MicroAppArgs::encode($args),
-                    ]);
+            $manifest = MicroAppSources::manifest($app->name);
+            foreach ($manifest['broadcasts'] ?? [] as $subscription) {
+                if (($subscription['event'] ?? null) !== $event) {
+                    continue;
                 }
+                $interface = MicroAppStdio::resolve($app->name, $subscription['path']);
+                if ($interface['execution'] === 'inline') {
+                    throw new MicroAppException($app->name . ' 广播订阅须指向后台接口 ' . $event);
+                }
+                $receipts[$app->name] = self::invoke($app->name, $interface, $input);
             }
         }
-        return $results;
+        return $receipts;
     }
 }

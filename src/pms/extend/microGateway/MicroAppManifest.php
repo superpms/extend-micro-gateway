@@ -5,7 +5,7 @@ namespace pms\extend\microGateway;
 use pms\helper\microApp\MicroAppException;
 
 /**
- * 已同步到宿主本地的微服务声明：免登录白名单、订阅广播与实现的连接器。
+ * 已同步到宿主本地的微服务声明：免登录白名单。
  */
 final class MicroAppManifest
 {
@@ -32,23 +32,5 @@ final class MicroAppManifest
             }
         }
         return false;
-    }
-
-    /**
-     * 订阅的宿主广播：[{hook, lifecycle}]，事件名为 {hook}:{lifecycle}。
-     * @return list<array{hook: string, lifecycle: string}>
-     */
-    public function broadcasts(): array
-    {
-        return $this->data['broadcasts'] ?? [];
-    }
-
-    /**
-     * 实现的宿主连接器：[{hook, lifecycle, adapter, path}]。
-     * @return list<array{hook: string, lifecycle: string, adapter: string|list<string>, path: string}>
-     */
-    public function provides(): array
-    {
-        return $this->data['provides'] ?? [];
     }
 }
