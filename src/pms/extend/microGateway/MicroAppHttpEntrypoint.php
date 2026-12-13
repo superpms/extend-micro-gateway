@@ -5,11 +5,9 @@ namespace pms\extend\microGateway;
 use InvalidArgumentException;
 use pms\contract\HttpEntrypointInterface;
 use pms\contract\MicroAppMiddlewareInterface;
-use pms\contract\MicroAppServerApiInterface;
 use pms\helper\fetch\Client;
 use pms\helper\fetch\Envelope;
 use pms\helper\microApp\MicroAppException;
-use pms\helper\microApp\MicroAppIdentity;
 use pms\helper\microApp\MicroAppProtocol;
 use pms\hook\HttpEntrypointHook;
 use pms\inject\HttpRequestInject;
@@ -17,8 +15,7 @@ use pms\inject\HttpResponseInject;
 use Throwable;
 
 /**
- * 微服务网关入口：/{prefix}/{vendor-package}/{path} 经声明式中间件鉴权后整体转发微服务，
- * /{prefix}/.server/{api} 为微服务回调宿主的内部接口。
+ * 微服务网关入口：/{prefix}/{vendor-package}/{path} 经声明式中间件鉴权后整体转发微服务。
  */
 final class MicroAppHttpEntrypoint implements HttpEntrypointInterface
 {
@@ -49,10 +46,6 @@ final class MicroAppHttpEntrypoint implements HttpEntrypointInterface
         }
         $relative = HttpEntrypointHook::relativePath($request->pathinfo(), self::prefixes()[0]) ?? '/';
         try {
-            if (str_starts_with($relative, '/.server/')) {
-                self::serverApi(substr($relative, strlen('/.server')), $request, $response);
-                return;
-            }
             if (preg_match('#^/([A-Za-z][A-Za-z0-9_]*-[A-Za-z][A-Za-z0-9_]*)(/[^\0]*)?$#D', $relative, $parts) !== 1) {
                 self::fail($response, 404, '微服务不存在');
                 return;
@@ -165,35 +158,6 @@ final class MicroAppHttpEntrypoint implements HttpEntrypointInterface
         }
         $start();
         $response->end();
-    }
-
-    /** 核验调用方微服务 Key 后执行宿主声明的内部接口。 */
-    private static function serverApi(string $api, HttpRequestInject $request, HttpResponseInject $response): void
-    {
-        $caller = MicroAppRegistry::find((string)$request->header(MicroAppProtocol::HEADER_CALLER, ''));
-        if ($caller === null || !MicroAppProtocol::keyMatches($caller->apiKey, $request->header(MicroAppProtocol::HEADER_KEY))) {
-            self::fail($response, 401, '微服务身份核验失败', 401);
-            return;
-        }
-        $handler = config('micro-gateway.server_api', [])[$api] ?? null;
-        if ($handler === null) {
-            self::fail($response, 404, '宿主内部接口不存在', 404);
-            return;
-        }
-        if (!is_subclass_of($handler, MicroAppServerApiInterface::class)) {
-            throw new MicroAppException('宿主内部接口须实现 MicroAppServerApiInterface：' . $handler);
-        }
-        $raw = (string)$request->rawContent();
-        $input = $raw === '' ? [] : json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-        if (!is_array($input)) {
-            self::fail($response, 200, '宿主内部接口请求体须为 JSON 对象', 400);
-            return;
-        }
-        $identityHeader = $request->header(MicroAppProtocol::HEADER_IDENTITY);
-        $identity = is_string($identityHeader) && $identityHeader !== '' ? MicroAppIdentity::decode($identityHeader) : null;
-        $data = $handler::handle($input, $caller, $identity);
-        $response->header('Content-Type', 'application/json; charset=utf-8');
-        $response->end(json_encode(['code' => 200, 'data' => $data, 'message' => 'success'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
     private static function fail(HttpResponseInject $response, int $status, string $message, int $code = 0, ?string $error = null): void

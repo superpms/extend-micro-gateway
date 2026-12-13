@@ -32,6 +32,9 @@
             "config": {
                 "micro-gateway": "resource/config.php"
             },
+            "dir": [
+                "/gateway"
+            ],
             "copy": {
                 "/microApp/apps.json": "/resource/apps.json"
             }

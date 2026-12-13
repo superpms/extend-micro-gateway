@@ -19,8 +19,12 @@ return [
     'strip_headers' => [],
     // 免登录接口原样转交的请求头，从 strip_headers 中豁免。
     'public_pass_headers' => [],
-    // 微服务回调宿主的内部接口：路径 => 实现 pms\contract\MicroAppServerApiInterface 的类。
-    'server_api' => [],
+    'server' => [
+        // 宿主网关挂载前缀，入口为 /{prefix}/{A}/{B}，定位宿主顶级目录 gateway 下的接口类 gateway\A\B。
+        'prefix' => 'gateway',
+        // 宿主网关异常处理类，继承 pms\extend\microGateway\MicroAppServerExceptionHandle。
+        'exception' => \pms\extend\microGateway\MicroAppServerExceptionHandle::class,
+    ],
     // 微服务声明同步副本目录，相对宿主根目录，内容由 micro-app:sync 生成。
     'local_dir' => 'microApp/synced',
     // 服务声明 provides、broadcasts 可引用的宿主钩子：标识 => AdapterApp 或 LifecycleHookApp 子类。
