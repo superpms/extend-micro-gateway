@@ -40,11 +40,11 @@ final class MicroApp
         if (!$request instanceof HttpRequestInject || $request->host() === '') {
             return $envelope;
         }
-        return $envelope->with(['headers' => [
-            ...$envelope->headers,
+        return $envelope->with(['request' => ['headers' => [
+            ...$envelope->request['headers'],
             MicroAppProtocol::HEADER_FORWARDED_PROTO => [$request->scheme()],
             MicroAppProtocol::HEADER_FORWARDED_HOST => [$request->host()],
-        ]]);
+        ]]]);
     }
 
     /** 按服务名和接口名称、唯一路径调用，HTTP 方法由同步描述决定。 */

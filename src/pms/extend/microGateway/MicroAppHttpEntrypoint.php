@@ -127,14 +127,15 @@ final class MicroAppHttpEntrypoint implements HttpEntrypointInterface
         }
         $raw = $request->rawContent();
         $envelope = Envelope::fromArray([
-            'version' => Envelope::VERSION,
-            'url' => $gateway->app->url . $gateway->path . ($query !== '' ? '?' . $query : ''),
-            'method' => $request->method(),
-            'headers' => $headers,
-            'body' => is_string($raw) && $raw !== '' ? ['type' => 'base64', 'content' => base64_encode($raw)] : null,
-            'timeout' => (int)config('micro-gateway.http.timeout', 300),
+            'request' => [
+                'url' => $gateway->app->url . $gateway->path . ($query !== '' ? '?' . $query : ''),
+                'method' => $request->method(),
+                'headers' => $headers,
+                'body' => is_string($raw) && $raw !== '' ? ['type' => 'base64', 'content' => base64_encode($raw)] : null,
+                'timeout' => (int)config('micro-gateway.http.timeout', 300),
+                'options' => ['follow_redirects' => false, 'compressed' => false],
+            ],
             'response' => ['mode' => 'stream', 'format' => 'raw'],
-            'options' => ['follow_redirects' => false, 'compressed' => false],
         ]);
 
         $status = 502;
