@@ -154,7 +154,9 @@ final class MicroApp
     /** 读取微服务声明文件原始响应。 */
     public static function asset(string $name, string $file): Response
     {
-        return Client::fromEnvelope(self::envelope($name, 'GET', MicroAppProtocol::PATH_ASSET, ['file' => $file]))->execute();
+        $envelope = self::envelope($name, 'GET', MicroAppProtocol::PATH_ASSET, ['file' => $file])
+            ->with(['response' => ['mode' => 'buffer', 'format' => 'raw']]);
+        return Client::fromEnvelope($envelope)->execute();
     }
 
     /** 只投递给已同步的订阅者。各服务持久化后返回回执，不等待后台业务结果。 */

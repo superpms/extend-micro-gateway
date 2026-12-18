@@ -131,7 +131,9 @@ final class MicroAppHttpEntrypoint implements HttpEntrypointInterface
                 'url' => $gateway->app->url . $gateway->path . ($query !== '' ? '?' . $query : ''),
                 'method' => $request->method(),
                 'headers' => $headers,
-                'body' => is_string($raw) && $raw !== '' ? ['type' => 'base64', 'content' => base64_encode($raw)] : null,
+                'body' => is_string($raw) && $raw !== ''
+                    ? ['type' => 'binary', 'mime' => 'application/octet-stream', 'source' => ['type' => 'base64', 'content' => base64_encode($raw)]]
+                    : null,
                 'timeout' => (int)config('micro-gateway.http.timeout', 300),
                 'options' => ['follow_redirects' => false, 'compressed' => false],
             ],
