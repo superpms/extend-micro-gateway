@@ -81,8 +81,9 @@ final class MicroAppHttpEntrypoint implements HttpEntrypointInterface
             throw new MicroAppException('微服务接口不存在', 404);
         }
         $manifest = MicroAppManifest::of($app);
-        $public = $manifest->isPublic($path);
-        $interface = MicroAppStdio::resolveHttp($app->name, $request->method(), $path);
+        $publicPath = $manifest->publicPath($path);
+        $public = $publicPath !== null;
+        $interface = MicroAppStdio::resolveHttp($app->name, $request->method(), $publicPath ?? $path);
         if ($interface === null) {
             // 公开静态文件前缀不对应 PHP 接口类。
             if ($panel !== null || !$manifest->isPublicResource($path) || !in_array($request->method(), ['GET', 'HEAD'], true)) {

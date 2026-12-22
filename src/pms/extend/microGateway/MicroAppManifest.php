@@ -3,6 +3,7 @@
 namespace pms\extend\microGateway;
 
 use pms\helper\microApp\MicroAppException;
+use pms\helper\microApp\MicroAppProtocol;
 
 /**
  * 已同步到宿主本地的微服务声明：免登录白名单。
@@ -23,10 +24,20 @@ final class MicroAppManifest
         return new self($data);
     }
 
-    /** 路径是否在免登录白名单：精确路径，以 /* 结尾的按前缀匹配。 */
+    /** 返回公开路径对应的接口路径，未公开时返回 null。 */
+    public function publicPath(string $path): ?string
+    {
+        $rules = $this->data['public'] ?? [];
+        $route = MicroAppProtocol::publicRoute($rules, $path);
+        if ($route !== null) {
+            return $route['path'];
+        }
+        return in_array($path, $rules, true) || $this->isPublicResource($path) ? $path : null;
+    }
+
     public function isPublic(string $path): bool
     {
-        return in_array($path, $this->data['public'] ?? [], true) || $this->isPublicResource($path);
+        return $this->publicPath($path) !== null;
     }
 
     /** 显式声明的公开资源目录。 */
