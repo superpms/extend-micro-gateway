@@ -11,7 +11,7 @@ use pms\helper\microApp\MicroAppProtocol;
 use pms\inject\HttpRequestInject;
 
 /**
- * 宿主网关鉴权：按调用方名称核验已登记微服务的接入 Key，解析转交的用户身份，写入请求附加数据。
+ * 宿主网关鉴权：核验微服务出示的网关 apikey 与登记名称，解析转交的用户身份，写入请求附加数据。
  */
 class MicroAppServerMiddleware extends HttpMiddlewareApp
 {
@@ -24,7 +24,7 @@ class MicroAppServerMiddleware extends HttpMiddlewareApp
     public function entry(): void
     {
         $caller = MicroAppRegistry::find((string)$this->request->header(MicroAppProtocol::HEADER_CALLER, ''));
-        if ($caller === null || !MicroAppProtocol::keyMatches($caller->apiKey, $this->request->header(MicroAppProtocol::HEADER_KEY))) {
+        if ($caller === null || !MicroAppProtocol::keyMatches(config('micro-gateway.apikey'), $this->request->header(MicroAppProtocol::HEADER_KEY))) {
             throw new MicroAppException('微服务身份核验失败', 401);
         }
         $header = $this->request->header(MicroAppProtocol::HEADER_IDENTITY);

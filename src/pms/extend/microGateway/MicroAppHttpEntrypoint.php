@@ -116,6 +116,7 @@ final class MicroAppHttpEntrypoint implements HttpEntrypointInterface
         }
         $headers[MicroAppProtocol::HEADER_KEY] = [$gateway->app->apiKey];
         $headers[MicroAppProtocol::HEADER_CALLER] = [MicroAppProtocol::CALLER_GATEWAY];
+        $headers[MicroAppProtocol::HEADER_GATEWAY] = [config('micro-gateway.caller')];
         $headers[MicroAppProtocol::HEADER_FORWARDED_PROTO] = [$request->scheme()];
         $headers[MicroAppProtocol::HEADER_FORWARDED_HOST] = [$request->host()];
         $headers[MicroAppProtocol::HEADER_FORWARDED_PREFIX] = [self::prefixes()[0] . '/' . $gateway->app->node];

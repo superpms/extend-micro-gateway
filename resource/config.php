@@ -1,8 +1,10 @@
 <?php
 
 return [
-    // 出站请求的调用方身份，由安装项目填写。
+    // 网关名称，随每次调用传给微服务，对应微服务 microApp.json 中 gateways 的键；client_only 项目填写自身微服务名称。
     'caller' => null,
+    // 微服务回调本网关时提交的 Key，与微服务 microApp.json 中 gateways.{caller}.api_key 相同。
+    'apikey' => '',
     // 仅提供出站调用，不挂载 HTTP 网关。
     'client_only' => false,
     'http' => [
