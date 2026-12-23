@@ -9,21 +9,21 @@ use pms\helper\microApp\MicroAppProtocol;
 
 /**
  * @property string|null                   $name                                                         包名
- * @property string|null                   $title                                                        套件显示标题
+ * @property string|null                   $title                                                        微服务显示标题
  * @property string                        $icon                                                         包图标地址
  * @property string|null                   $description                                                  包描述
  * @property string|null                   $remarks                                                      包备注
  * @property string|null                   $version                                                      包版本
  * @property string                        $author                                                       包作者
- * @property array                         $services                                                     套件服务声明
- * @property array                         $capabilities                                                 套件能力声明
+ * @property array                         $services                                                     微服务服务声明
+ * @property array                         $capabilities                                                 微服务能力声明
  * @property array|null                    $manage                                                       配置项-管理端
  * @property array|null                    $customer                                                     配置项-客户端
- * @property bool                          $system                                                       是否为系统套件
- * @property bool                          $private                                                      是否为私有套件(私有套件不支持更新)
+ * @property bool                          $system                                                       是否为系统微服务
+ * @property bool                          $private                                                      是否为私有微服务(私有微服务不支持更新)
  */
 /**
- * 已同步到宿主本地的微服务声明：字段与配置文件读取方式沿用原套件清单。
+ * 已同步到宿主本地的微服务声明：按微服务清单读取字段与配置文件。
  */
 class MicroAppSource extends MicroAppFile
 {
@@ -109,7 +109,7 @@ class MicroAppSource extends MicroAppFile
     }
 
     /**
-     * 获取套件能力声明。
+     * 获取微服务能力声明。
      */
     public function getCapabilities(?string $value = null): array
     {
