@@ -50,7 +50,7 @@ class MicroAppServerRoute extends HttpRoute implements HttpEntrypointInterface
         }
         $this->module = $parts[1];
         $this->interface = str_replace('/', '\\', $parts[2]);
-        $this->pathinfo = $relative;
+        $this->pathinfo = '/' . $parts[1] . '/' . $parts[2];
         $this->interfaceClass = $forward ?? join('\\', [
             self::ROOT,
             $this->module,

@@ -6,8 +6,8 @@ use pms\facade\Path;
 use pms\helper\microApp\MicroAppException;
 
 /**
- * 宿主微服务登记文件：每个微服务的地址、接入 Key 与宿主设置 extra。
- * 地址与接入 Key 由人工维护，启动后缓存；extra 由管理端保存，每次从文件读取。
+ * 宿主微服务登记文件：每个微服务的地址、接入 Key、回调 Key 与宿主设置 extra。
+ * 地址与两项 Key 由人工维护，启动后缓存；extra 由管理端保存，每次从文件读取。
  */
 final class MicroAppRegistry
 {
@@ -58,6 +58,26 @@ final class MicroAppRegistry
     public static function extra(string $name): array
     {
         return self::read()[$name]['extra'] ?? [];
+    }
+
+    /**
+     * 宿主授权指定微服务调用的宿主网关接口，保存在 extra.gateway_apis。
+     *
+     * @return list<string> 接口路径，如 /user/Read
+     */
+    public static function gatewayApis(string $name): array
+    {
+        return self::extra($name)['gateway_apis'] ?? [];
+    }
+
+    /**
+     * 宿主授权指定微服务上报的事件，保存在 extra.gateway_events。
+     *
+     * @return list<string> 事件名称，如 payment.paid
+     */
+    public static function gatewayEvents(string $name): array
+    {
+        return self::extra($name)['gateway_events'] ?? [];
     }
 
     /** 保存宿主为指定微服务设置的 extra，其余登记内容保持原样。 */

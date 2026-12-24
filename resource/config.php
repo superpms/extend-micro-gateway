@@ -3,8 +3,6 @@
 return [
     // 网关名称，随每次调用传给微服务，对应微服务 microApp.json 中 gateways 的键；client_only 项目填写自身微服务名称。
     'caller' => null,
-    // 微服务回调本网关时提交的 Key，与微服务 microApp.json 中 gateways.{caller}.api_key 相同。
-    'apikey' => '',
     // 仅提供出站调用，不挂载 HTTP 网关。
     'client_only' => false,
     'http' => [
@@ -13,7 +11,7 @@ return [
         // 网关转发整体超时秒数，0 为永不超时。
         'timeout' => 300,
     ],
-    // 微服务登记文件，相对宿主根目录，保存地址、接入 Key 与宿主设置。
+    // 微服务登记文件，相对宿主根目录，保存地址、接入 Key、回调 Key 与宿主设置。
     'registry' => 'microApp/apps.json',
     // 网关鉴权中间件，按顺序执行，实现 pms\contract\MicroAppMiddlewareInterface。
     'middleware' => [],
