@@ -63,7 +63,7 @@ final class MicroAppRegistry
     /**
      * 宿主授权指定微服务调用的宿主网关接口，保存在 extra.gateway_apis。
      *
-     * @return list<string> 接口路径，如 /user/Read
+     * @return list<string> 接口路径，如 /identity/UserRead
      */
     public static function gatewayApis(string $name): array
     {
