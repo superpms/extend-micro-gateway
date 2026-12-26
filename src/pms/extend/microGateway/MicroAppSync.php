@@ -58,6 +58,16 @@ final class MicroAppSync
                 $files[] = '/' . ltrim($value, '/');
             }
         }
+        $sources = $manifest['admin_assets']['files'] ?? [];
+        if (!is_array($sources) || !array_is_list($sources)) {
+            throw new MicroAppException($app->name . ' UI 源文件清单无效');
+        }
+        foreach ($sources as $source) {
+            if (!is_string($source) || !preg_match('~^resource/admin/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+(?:[.][a-zA-Z0-9_-]+)*[.](vue|js|css)$~D', $source)) {
+                throw new MicroAppException($app->name . ' UI 源文件路径无效');
+            }
+            $files[] = '/' . $source;
+        }
         $root = MicroAppSources::path($app->name);
         $copy = [];
         foreach (array_unique($files) as $file) {
