@@ -17,6 +17,7 @@ use pms\helper\microApp\MicroAppProtocol;
  * @property string                        $author                                                       包作者
  * @property array                         $services                                                     微服务服务声明
  * @property array                         $capabilities                                                 微服务能力声明
+ * @property bool|null                     $calls_server_gateway                                         是否主动向 server 宿主网关发起独立请求
  * @property array                         $gateway_apis                                                 需要使用的宿主网关接口
  * @property array                         $gateway_events                                               需要上报的宿主事件
  * @property array|null                    $manage                                                       配置项-管理端
@@ -43,6 +44,9 @@ class MicroAppSource extends MicroAppFile
         $this->author = static::stringOrNull($info['author'] ?? null);
         $this->services = isset($info['services']) && is_array($info['services']) ? $info['services'] : [];
         $this->capabilities = isset($info['capabilities']) && is_array($info['capabilities']) ? $info['capabilities'] : [];
+        if (is_bool($info['calls_server_gateway'] ?? null)) {
+            $this->calls_server_gateway = $info['calls_server_gateway'];
+        }
         $this->gateway_apis = $info['gateway_apis'] ?? [];
         $this->gateway_events = $info['gateway_events'] ?? [];
 
