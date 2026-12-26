@@ -14,7 +14,6 @@ final class MicroAppSync
         ['icon'],
         ['manage', 'cfg_db'], ['manage', 'cfg_sql'], ['manage', 'cfg_pages'],
         ['customer', 'cfg_db'], ['customer', 'cfg_pages'],
-        ['admin_assets', 'entry'], ['admin_assets', 'style'],
     ];
 
     /**
@@ -58,7 +57,15 @@ final class MicroAppSync
                 $files[] = '/' . ltrim($value, '/');
             }
         }
-        $sources = $manifest['admin_assets']['files'] ?? [];
+        $assets = $manifest['admin_assets'] ?? null;
+        if ($assets !== null) {
+            if (!is_array($assets) || !is_string($assets['entry'] ?? null)
+                || !preg_match('~^resource/admin/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+(?:[.][a-zA-Z0-9_-]+)*[.]vue$~D', $assets['entry'])) {
+                throw new MicroAppException($app->name . ' UI 入口必须为 resource/admin 下的 Vue 单文件组件');
+            }
+            $files[] = '/' . $assets['entry'];
+        }
+        $sources = $assets['files'] ?? [];
         if (!is_array($sources) || !array_is_list($sources)) {
             throw new MicroAppException($app->name . ' UI 源文件清单无效');
         }
